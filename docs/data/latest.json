@@ -1,12 +1,12 @@
 {
   "project": "NJT Delay Tracker",
   "site": "https://bettertrains.org/",
-  "report_date": "2026-11-25",
-  "daily_cost_usd": 294433,
-  "daily_person_hours": 6692,
-  "cumulative_cost_usd": 68010572,
+  "report_date": "2026-11-27",
+  "daily_cost_usd": 32633,
+  "daily_person_hours": 742,
+  "cumulative_cost_usd": 68043205,
   "cumulative_since": "2026-03-31",
-  "updated_utc": "2026-11-26T21:50:30Z",
+  "updated_utc": "2026-11-28T20:28:56Z",
   "methodology": "https://bettertrains.org/methodology.html",
   "notes": "Estimates of productive time lost to NJ Transit commuter rail delays; opportunity costs, not cash losses, and not an official accounting. Not affiliated with NJ Transit."
 }
