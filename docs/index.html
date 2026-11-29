@@ -219,6 +219,52 @@
       margin-bottom: 2.5rem;
     }
 
+    /* === DATA-OUTAGE NOTE ===
+       Footnote-style caveat on the headline figures: the "*" markers in
+       the two figure captions link here. Matches the Data & Trends page
+       banner (hazard stripes, same wording) but stays still, so the
+       landing page isn't distracting. To remove once replacement data
+       sources are in place: delete this CSS block, the #data-note aside,
+       and the two <a class="fn-mark"> links in the figure captions. */
+    .fn-mark {
+      color: #8a6400;
+      font-style: normal;
+      font-weight: 700;
+      text-decoration: none;
+      padding: 0 0.1em;
+    }
+    .fn-mark:hover, .fn-mark:focus-visible { text-decoration: underline; }
+
+    .data-note {
+      max-width: 520px;
+      margin: -0.75rem auto 2.75rem;
+      text-align: left;
+      background: #fffbe0;
+      border: 1px solid #111;
+      border-left: 0;
+      display: flex;
+      box-shadow: 2px 2px 0 rgba(0,0,0,0.15);
+      scroll-margin-top: 1.5rem;
+    }
+    .data-note::before {           /* hazard-stripe edge */
+      content: '';
+      flex: 0 0 12px;
+      background: repeating-linear-gradient(45deg, #111 0 6px, #ffcc00 6px 12px);
+    }
+    .data-note-body { padding: 0.8rem 1rem 0.85rem; }
+    .data-note-head {
+      font-family: Impact, 'Arial Black', 'Helvetica Neue', Arial, sans-serif;
+      font-size: 0.95rem;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: #c41e1e;
+      margin-bottom: 0.3rem;
+    }
+    .data-note p { font-size: 1.05rem; line-height: 1.45; color: var(--ink); }
+    .data-note p + p { margin-top: 0.4rem; }
+    .data-note a { color: var(--ink); }
+    .data-note:target { outline: 2px solid #8a6400; outline-offset: 3px; }
+
     .hero-lede {
       font-size: 1.5rem;
       font-weight: 400;
@@ -585,6 +631,8 @@
         font-size: 1.15rem;
       }
 
+      .data-note p { font-size: 0.98rem; }
+
       .figure-secondary {
         font-size: 3.5rem;
       }
@@ -653,11 +701,23 @@
            Do not remove them. The script fetches fresher values live. -->
       <p class="figure-label" id="figure-label-daily"><!--WS:DAILY_LABEL-->On Friday, November 27, New Jersey Transit delays cost commuters and New York City employers more than:<!--/WS:DAILY_LABEL--></p>
       <p class="figure-primary" id="figure-daily"><!--WS:DAILY-->$32,633<!--/WS:DAILY--></p>
-      <p class="figure-caption">in productive time, based on <strong id="figure-person-hours"><!--WS:HOURS-->742<!--/WS:HOURS--></strong> total hours of delays.</p>
+      <p class="figure-caption">in productive time, based on <strong id="figure-person-hours"><!--WS:HOURS-->742<!--/WS:HOURS--></strong> total hours of delays.<a class="fn-mark" href="#data-note" aria-label="Data note: figures are likely underestimates">*</a></p>
 
       <p class="figure-label">Since we started tracking in April 2026, New Jersey Transit delays have cost commuters and employers more than:</p>
       <p class="figure-secondary" id="figure-cumulative"><!--WS:CUMULATIVE-->$68,043,205<!--/WS:CUMULATIVE--></p>
-      <p class="figure-caption-secondary">in productive time spent waiting for missed, canceled, or delayed trains.</p>
+      <p class="figure-caption-secondary">in productive time spent waiting for missed, canceled, or delayed trains.<a class="fn-mark" href="#data-note" aria-label="Data note: figures are likely underestimates">*</a></p>
+
+      <!-- DATA-OUTAGE NOTE: footnote for the two "*" markers above. Remove it
+           (and the markers + .data-note CSS) once replacement sources are live. -->
+      <aside class="data-note" id="data-note" role="note" aria-labelledby="data-note-head">
+        <div class="data-note-body">
+          <p class="data-note-head" id="data-note-head">&#x1F6A7; Under construction</p>
+          <p><strong>*Note:</strong> One of our main data sources went dark in October. We&rsquo;re working on
+            replacements. Until then, delay costs are likely significant underestimates.</p>
+          <p>Our counts were affected starting in late August.
+            <a href="graphs.html">See which days are affected on our Data &amp; Trends page&nbsp;&rarr;</a></p>
+        </div>
+      </aside>
 
       <p class="body-text">
         Every Tuesday through Saturday, we collect New Jersey Transit service alerts and estimate
