@@ -82,6 +82,7 @@ The whole thing runs automatically on GitHub Actions and costs under $1/month to
 │   ├── composer.py              ← drafts the daily post with Claude Sonnet
 │   ├── og_card.py               ← redraws docs/og-card.png with the live total
 │   ├── web_stats.py             ← bakes daily figures into the static site for non-JS crawlers
+│   ├── report_days.py           ← works out which weekdays still need reporting
 │   └── federal_holidays.py      ← US federal holiday calendar; daily.py skips the run on these dates
 └── .github/workflows/
     ├── daily.yml                ← automated daily run, Tue–Sat at 12:30 UTC (~8:30am ET)
@@ -100,6 +101,16 @@ The whole thing runs automatically on GitHub Actions and costs under $1/month to
 
 The workflow runs Tuesday–Saturday so that Tuesday covers Monday's delays, and Saturday covers Friday's delays — the "yesterday" logic means you need to run the day after.
 
+### Which day gets reported (changed December 2026)
+
+GitHub's timer cannot be trusted: runs set for 7:30am ET have started anywhere from mid-morning to after midnight the *next* night. The script used to report "yesterday", so a run that slipped past midnight reported the wrong day: Nov. 30, Dec. 9 and Dec. 14 were skipped, and Dec. 11 and Dec. 15 were counted and posted twice.
+
+Now each real run reads the Report Date column of `Tweet_log` and reports every weekday in the last 7 days that isn't there (holidays excepted), oldest first: see `src/report_days.py`. Normally that is just yesterday. A late run is harmless, a second run finds nothing to do, and a missed run is made up by the next. If `Tweet_log` can't be read, the run stops with an error before posting anything.
+
+**To fill in an older missed day:** Actions → NJT Daily Pipeline → Run workflow, with `dry_run: false`, `report_date: YYYY-MM-DD`, `post: false`. It adds the day's rows and leaves the website's "most recent day" figures alone. A day already in `Tweet_log` is never redone; delete its row first if you mean to replace it.
+
+**Tests:** `python -m unittest discover tests` replays the real late starts of November and December.
+
 ### What "yesterday" means
 
 When the script runs on Tuesday at ~8:30am ET, it fetches Monday's alerts. It calculates what time Monday's rush windows were in UTC (accounting for EST vs. EDT automatically using Python's `ZoneInfo`), then queries Bluesky's API for posts from those accounts within those time windows.
@@ -111,7 +122,7 @@ When the script runs on Tuesday at ~8:30am ET, it fetches Monday's alerts. It ca
 
 The `cron` schedule itself has no concept of holidays — it just fires Tuesday–Saturday every week, so the Tuesday after Labor Day still fires and would otherwise fetch Monday's (Labor Day's) alerts. NJ Transit runs a holiday (reduced/Sunday-type) schedule on federal holidays, not the normal weekday rush-hour service the tracker's whole cost methodology assumes — so a "yesterday" that was a federal holiday isn't a normal commute day to measure or post about.
 
-`src/daily.py`'s `run()` checks `yesterday_et` against `src/federal_holidays.py` right after computing the windows. If it lands on one of the 11 US federal holidays, the run stops immediately and logs why — no Bluesky fetch, no Sheets writes, no tweet, no site bake. (Run Log / Alert Log are also left untouched rather than wiped, so they still show the last real run's audit trail instead of an empty one.) `src/federal_holidays.py` computes the calendar itself (no third-party `holidays` package) using the standard weekday-of-month rules (MLK Day, Presidents Day, Memorial Day, Labor Day, Columbus Day, Thanksgiving) and fixed-date-with-observed-shift rules (New Year's, Juneteenth, Independence Day, Veterans Day, Christmas) — including the year-boundary case where a January 1 that falls on a Saturday is observed on the preceding December 31.
+`src/daily.py`'s `run_day()` checks `yesterday_et` against `src/federal_holidays.py` right after computing the windows. If it lands on one of the 11 US federal holidays, the run stops immediately and logs why — no Bluesky fetch, no Sheets writes, no tweet, no site bake. (Run Log / Alert Log are also left untouched rather than wiped, so they still show the last real run's audit trail instead of an empty one.) `src/federal_holidays.py` computes the calendar itself (no third-party `holidays` package) using the standard weekday-of-month rules (MLK Day, Presidents Day, Memorial Day, Labor Day, Columbus Day, Thanksgiving) and fixed-date-with-observed-shift rules (New Year's, Juneteenth, Independence Day, Veterans Day, Christmas) — including the year-boundary case where a January 1 that falls on a Saturday is observed on the preceding December 31.
 
 This check runs regardless of `OVERRIDE_DATE`, so it's also how you test it: `OVERRIDE_DATE=2026-09-07 DRY_RUN=true python src/daily.py` (2026-09-07 was Labor Day) should print the skip message and exit without any network calls.
 
@@ -145,7 +156,9 @@ This is the entry point. When GitHub Actions runs `python src/daily.py`, everyth
 
 **Key functions:**
 
-`get_yesterday_windows()` — Computes yesterday's date in Eastern Time (or uses `OVERRIDE_DATE` if set), then converts the rush hour start/end times to UTC. Returns five values: `yesterday_et`, `morn_start`, `morn_end`, `eve_start`, `eve_end`.
+`days_to_report()` — Decides which days this run covers (see "Which day gets reported" above).
+
+`get_windows(report_date)` — Converts that day's rush hour start/end times from Eastern Time to UTC. Returns `morn_start`, `morn_end`, `eve_start`, `eve_end`.
 
 `process_window(label, start_utc, end_utc)` — Runs the full five-stage pipeline for one window. Calls watcher → interpreter → dedup → calculator in sequence. Returns `(list_of_events, raw_count)`. Important: always returns a 2-tuple even in error/empty cases.
 
@@ -159,7 +172,7 @@ This is the entry point. When GitHub Actions runs `python src/daily.py`, everyth
 
 `post_to_bluesky(text, card_path=None)` — Logs in to Bluesky using `BLUESKY_HANDLE` and `BLUESKY_PASSWORD` secrets and posts the tweet, attaching a bettertrains.org link card (thumbnail = the freshly regenerated `og-card.png`) unless `USE_LINK_CARD=false`. Returns the post URI, or `None` on failure.
 
-`run()` — The main function. Orchestrates everything: clears logs, runs morning window, runs evening window, combines totals, posts tweet, logs everything.
+`run()` — The main function. Works out which days are due, clears the daily logs, and calls `run_day()` for each: morning window, evening window, combine totals, post, log everything.
 
 **DRY_RUN mode:** When `DRY_RUN=true`, the script fetches from Bluesky and interprets alerts normally, but skips all Google Sheets writes and does not post to Bluesky. Used for testing. Manual triggers default to `DRY_RUN=true`; scheduled runs always use `DRY_RUN=false`.
 
@@ -244,7 +257,7 @@ Connects to Bluesky's public API (no login needed for reading) and fetches posts
 | `njtransit-mbpj.bsky.social` | Main/Bergen County only |
 | `njtransit-pvl.bsky.social` | Pascack Valley only |
 
-The `njmetroalerts` account posts everything — bus, light rail, and all rail lines. On a bad day it can post 200+ alerts, which can push morning alerts beyond the first page of results by the time the script runs at ~5pm. The fetcher paginates (up to 500 posts) to make sure it gets everything.
+The `njmetroalerts` account posts everything — bus, light rail, and all rail lines. On a bad day it can post 200+ alerts, which can push morning alerts beyond the first page of results by the time the script runs at ~5pm. The fetcher paginates back to the start of the window (up to 5,000 posts; it was 500 until December 2026) and logs a warning if it hits that cap.
 
 **Alert types recognized:**
 
@@ -560,7 +573,7 @@ Uses Chart.js (loaded from CDN). Three charts:
 **Data-outage banner + `UNDERCOUNT` (November 2026):** the main all-lines alert account (`njmetroalerts`) stopped reaching the scraper in late August 2026 — its posting volume exploded (repeated automatic updates, plus Amtrak), so `watcher.py`'s 500-post cap no longer reached back to the previous day's rush hours — and then went silent entirely on Oct. 4, 2026. Every logged delay since Aug. 28 comes from the six per-line accounts only; Raritan Valley and Atlantic City (read only through the main account) have nothing logged after Aug. 20. Figures from then on are likely significant underestimates. Two pieces in `graphs.html`:
 - **The banner** (`#outage-banner`, right under the page subtitle; CSS block `DATA-OUTAGE BANNER`): Geocities-style blinking "🚧 Under Construction 🚧" headline inside a marching hazard-stripe frame, with the outage message and a line noting counts were affected from late August. Remove the div and the CSS block once replacement sources are in place.
 - **`UNDERCOUNT`** (script, right below `CHART_PERIODS`): `{ start: '2026-08-21', end: null, label }`. Days from `start` through `end` (`end: null` = still ongoing) are flagged in **purple** (`#6a3d9a` — not part of the green→red scale, and distinct from the Portal Bridge hatching): purple ▲ points on the line chart; on the calendar a dashed purple border, a purple corner flag, and a "+" after the value ("6.7k+" = "at least"). Hover details, legend, and the key under the line chart pick it up automatically. When fixed, set `end` to the last affected report date — keep the flag on past days, since those figures stay undercounts (unless they're replayed).
-- **Not yet done (pipeline fixes):** add `njtransit-rvl` / `njtransit-acrl` accounts; fetch by date range instead of a 500-post cap; screen out Amtrak/River Line alerts (68 Amtrak delays were logged as NEC in August, ~\$1.3M in the Event Log — an *over*count in those days); replay Aug. 21 onward; add an alarm for a quiet account or a fetch that hits its cap.
+- **Not yet done (pipeline fixes):** add `njtransit-rvl` / `njtransit-acrl` accounts; screen out Amtrak/River Line alerts (68 Amtrak delays were logged as NEC in August, ~\$1.3M in the Event Log — an *over*count in those days); replay Aug. 21 onward; add an alarm for a quiet account or a fetch that hits its cap.
 
 ### `docs/methodology.html` — Methodology Explainer
 
@@ -608,7 +621,8 @@ Set in GitHub → Settings → Secrets and variables → Actions:
 | Variable | Values | Default |
 |---|---|---|
 | `DRY_RUN` | `true` / `false` | `false` on schedule; `true` for manual triggers |
-| `OVERRIDE_DATE` | `YYYY-MM-DD` | If set, used as "yesterday" instead of computing automatically. Used by benchmark.yml. |
+| `OVERRIDE_DATE` | `YYYY-MM-DD` | If set, report only this day. Used by benchmark.yml and by daily.yml's `report_date` input. |
+| `SKIP_POST` | `true` / `false` | `true` records the day without posting it. Set by daily.yml's `post` input. |
 
 ---
 
