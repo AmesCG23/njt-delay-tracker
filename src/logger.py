@@ -151,14 +151,43 @@ if __name__ == "__main__":
 TWEET_LOG_TAB = "Tweet_log"
 
 
+def reported_dates():
+    """
+    The set of dates already reported, from Tweet_log's Report Date column (F).
+
+    Raises if the tab can't be read. The caller relies on this to avoid
+    reporting a day twice, so "don't know" must never look like "none".
+    """
+    sheet_id = os.environ.get("GOOGLE_SHEET_ID")
+    if not sheet_id:
+        raise ValueError("GOOGLE_SHEET_ID not set.")
+    cells = get_sheet_client().open_by_key(sheet_id).worksheet(TWEET_LOG_TAB).col_values(6)
+
+    dates = set()
+    for cell in cells[1:]:                        # skip the header
+        cell = cell.strip()
+        if not cell:
+            continue
+        for style in ("%m/%d/%Y", "%Y-%m-%d"):    # Sheets displays 12/23/2026
+            try:
+                dates.add(datetime.strptime(cell, style).date())
+                break
+            except ValueError:
+                pass
+        else:
+            raise ValueError(f"Can't read the Tweet_log report date {cell!r}.")
+    return dates
+
+
 def log_tweet(text, total_cost, event_count, uri=None, person_hours=0,
               morning_cost=0, evening_cost=0, report_date=None,
               nec_hours=0, me_hours=0, njcl_hours=0,
               mb_hours=0, rv_hours=0, mobo_hours=0, syswide_hours=0,
-              pvl_hours=0, hoboken_hours=0):
+              pvl_hours=0, hoboken_hours=0, update_website=True):
     """
     Append the daily summary tweet to the Tweet_log tab.
     Creates the tab and headers automatically if they don't exist.
+    update_website=False leaves for_web alone (used when filling in an old day).
 
     Columns A–E: Timestamp | Tweet Text | Total Cost Estimate | Number of Delay Events | Post URI
     Column F:    Report Date (YYYY-MM-DD — the date of delays being reported, i.e. yesterday)
@@ -231,6 +260,9 @@ def log_tweet(text, total_cost, event_count, uri=None, person_hours=0,
               f"(morning=${morning_cost:,.0f}, evening=${evening_cost:,.0f}).")
 
         # Write yesterday's total cost to for_web!A1 so the website updates.
+        if not update_website:
+            print("[LOGGER] Older day filled in — for_web's latest-day figures left alone.")
+            return
         try:
             for_web = spreadsheet.worksheet("for_web")
             for_web.update("A1", [[round(total_cost)]])

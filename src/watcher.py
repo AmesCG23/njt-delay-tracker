@@ -65,7 +65,7 @@ def make_client():
     return Client(base_url="https://public.api.bsky.app")
 
 
-def fetch_account_posts(client, handle, window_start_utc, limit=100, max_posts=500):
+def fetch_account_posts(client, handle, window_start_utc, limit=100, max_posts=5000):
     """
     Fetch posts from a Bluesky account, paginating until we reach posts
     older than the window start or hit max_posts.
@@ -75,8 +75,9 @@ def fetch_account_posts(client, handle, window_start_utc, limit=100, max_posts=5
     morning rush alerts beyond the first 100 posts. Pagination ensures
     we always reach back far enough.
 
-    max_posts is a safety cap to avoid runaway API calls. 500 posts
-    covers roughly 8-10 hours of even a very active alert account.
+    max_posts is a safety cap to avoid runaway API calls. It used to be 500,
+    which a busy account can fill before we get back to the window; the fetch
+    then came up short without saying so. Hitting the cap is now reported.
     """
     posts = []
     cursor = None
@@ -129,6 +130,9 @@ def fetch_account_posts(client, handle, window_start_utc, limit=100, max_posts=5
         except Exception as e:
             print(f"[WATCHER] Could not fetch posts from @{handle}: {e}")
             break
+    else:
+        print(f"[WATCHER] WARNING: @{handle} hit the {max_posts}-post cap before "
+              f"reaching the window. This account's alerts may be incomplete.")
 
     return posts
 
