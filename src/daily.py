@@ -3,7 +3,10 @@ daily.py — The Full Daily Pipeline
 ------------------------------------
 Runs once per weekday at ~7:30–8:30am ET (12:30 UTC).
 
-Fetches yesterday's delays from Bluesky in two passes (morning, then
+Reports every recent weekday not yet in Tweet_log: normally just yesterday,
+but see report_days.py for why we check instead of assuming.
+
+Fetches each day's delays from Bluesky in two passes (morning, then
 evening), processes each window independently, logs to Google Sheets,
 then posts one daily summary tweet.
 
@@ -27,6 +30,7 @@ Windows (ET — ZoneInfo handles EST/EDT automatically):
 
 import sys
 import os
+import time
 import traceback
 from datetime import datetime, timezone, timedelta, date
 from zoneinfo import ZoneInfo
@@ -43,12 +47,18 @@ from calculator import (
     calculate_line_suspension_cost,
 )
 from aggregator import deduplicate_by_train, calculate_totals
-from logger import log_delay_batch, log_tweet, clear_run_log, log_run, log_run_summary, clear_alert_log, log_alert_batch
+from logger import reported_dates, log_delay_batch, log_tweet, clear_run_log, log_run, log_run_summary, clear_alert_log, log_alert_batch
 from composer import compose_post
 from federal_holidays import federal_holiday_name
+from report_days import pending_days
 
 DRY_RUN = os.environ.get("DRY_RUN", "false").lower() == "true"
 MIN_DELAY_MINUTES = 10
+
+# SKIP_POST=true records a day in the Sheet without posting it to Bluesky.
+# For filling in an old gap (with OVERRIDE_DATE) without posting stale news.
+SKIP_POST = os.environ.get("SKIP_POST", "false").lower() == "true"
+NOT_POSTED_TEXT = "(Not posted: this day was filled in later.)"
 
 # Attach a bettertrains.org link card (with og-card.png thumbnail) to the
 # daily Bluesky post. Set USE_LINK_CARD=false in daily.yml to post plain
@@ -72,16 +82,17 @@ RESOLUTION_PHRASES = [
     "resuming",
 ]
 
-# OVERRIDE_DATE: if set (YYYY-MM-DD), use this as "yesterday" instead of computing
-# from the current time. Used by the benchmark workflow to replay known dates.
+# OVERRIDE_DATE: if set (YYYY-MM-DD), report this one day instead of working out
+# which are due. Used by the benchmark workflow to replay known dates, and to
+# fill in a missed day by hand.
 OVERRIDE_DATE = os.environ.get("OVERRIDE_DATE", "").strip()
 
 
 # ── Window helpers ────────────────────────────────────────────────────────────
 
-def get_yesterday_windows():
+def get_windows(report_date):
     """
-    Return yesterday's morning and evening UTC windows.
+    Return the UTC start and end of `report_date`'s morning and evening windows.
 
     Windows are defined in Eastern Time and converted to UTC so that
     ZoneInfo("America/New_York") handles the EST/EDT offset automatically —
@@ -89,23 +100,8 @@ def get_yesterday_windows():
 
       Morning: 5:00 AM–10:30 AM ET
       Evening: 3:00 PM– 8:30 PM ET  (same ET calendar day, no midnight crossing)
-
-    If OVERRIDE_DATE is set (YYYY-MM-DD), that date is used as "yesterday"
-    directly — used by the benchmark workflow to replay a known date.
     """
-    now_et = datetime.now(ET)
-
-    if OVERRIDE_DATE:
-        try:
-            yesterday_et = date.fromisoformat(OVERRIDE_DATE)
-            print(f"[DAILY] OVERRIDE_DATE set — using {yesterday_et} as yesterday")
-        except ValueError:
-            print(f"[DAILY] Invalid OVERRIDE_DATE '{OVERRIDE_DATE}' — falling back to yesterday")
-            yesterday_et = now_et.date() - timedelta(days=1)
-    else:
-        yesterday_et = now_et.date() - timedelta(days=1)
-
-    y = yesterday_et
+    y = report_date
 
     # Build in ET — astimezone(UTC) converts correctly for whichever offset is in effect
     morning_start = datetime(y.year, y.month, y.day,  5,  0, tzinfo=ET).astimezone(timezone.utc)
@@ -113,13 +109,13 @@ def get_yesterday_windows():
     evening_start = datetime(y.year, y.month, y.day, 15,  0, tzinfo=ET).astimezone(timezone.utc)
     evening_end   = datetime(y.year, y.month, y.day, 20, 30, tzinfo=ET).astimezone(timezone.utc)
 
-    print(f"[DAILY] Yesterday (ET): {yesterday_et}")
+    print(f"[DAILY] Reporting on (ET): {report_date}")
     print(f"[DAILY] Morning window: {morning_start.strftime('%Y-%m-%d %H:%M')} – "
           f"{morning_end.strftime('%Y-%m-%d %H:%M')} UTC  (5:00–10:30 AM ET)")
     print(f"[DAILY] Evening window: {evening_start.strftime('%Y-%m-%d %H:%M')} – "
           f"{evening_end.strftime('%Y-%m-%d %H:%M')} UTC  (3:00–8:30 PM ET)")
 
-    return yesterday_et, morning_start, morning_end, evening_start, evening_end
+    return morning_start, morning_end, evening_start, evening_end
 
 
 # ── Processing ────────────────────────────────────────────────────────────────
@@ -320,8 +316,11 @@ def format_tweet(yesterday_et, totals):
     day_name = yesterday_et.strftime("%A")
 
     if totals["event_count"] == 0:
+        # A late run may be catching up on an earlier day.
+        is_yesterday = yesterday_et == datetime.now(ET).date() - timedelta(days=1)
+        when = f"Yesterday ({day_name})" if is_yesterday else f"On {day_name}"
         return (
-            f"Good news! Yesterday ({day_name}), NJ Transit commuter rail "
+            f"Good news! {when}, NJ Transit commuter rail "
             f"ran on time with no significant delays reported. 🚂"
         )
 
@@ -420,6 +419,58 @@ def post_to_bluesky(text, card_path=None):
 
 # ── Main ──────────────────────────────────────────────────────────────────────
 
+def days_to_report():
+    """
+    Decide which days this run covers. Returns (days, already_reported).
+
+    A real run must be able to read its own records first. If it can't, it
+    stops with an error (and GitHub sends an email) rather than guess: a
+    guess is how days came to be counted twice.
+    """
+    if OVERRIDE_DATE:
+        days = [date.fromisoformat(OVERRIDE_DATE)]   # a typo should stop the run
+    else:
+        days = [datetime.now(ET).date() - timedelta(days=1)]
+
+    if DRY_RUN:
+        return days, set()   # nothing is written, so nothing can be doubled
+
+    already = reported_dates()
+    if not already:
+        raise RuntimeError("Tweet_log has no report dates. Refusing to guess what is due.")
+    if OVERRIDE_DATE:
+        days = [d for d in days if d not in already]
+    else:
+        days = pending_days(datetime.now(ET).date(), already)
+    return days, already
+
+
+def record_day(report_date, **row):
+    """
+    Write the day's row to Tweet_log, retrying if Google hiccups. That row is
+    what stops the day being reported again, so if it can't be written the
+    run stops with an error. Before each retry we check whether the earlier
+    attempt got through after all.
+    """
+    for attempt in range(1, 4):
+        try:
+            log_tweet(report_date=report_date.isoformat(), **row)
+            return
+        except Exception as e:
+            print(f"[DAILY] Tweet_log write failed (attempt {attempt} of 3): {e}")
+            time.sleep(20 * attempt)
+            try:
+                if report_date in reported_dates():
+                    print("[DAILY] ...but the row is there. Moving on.")
+                    return
+            except Exception as check_error:
+                print(f"[DAILY] Could not re-read Tweet_log: {check_error}")
+    raise RuntimeError(
+        f"{report_date} was NOT recorded in Tweet_log. Add its row by hand before "
+        f"the next run, or that run will report (and post) the day again."
+    )
+
+
 def run():
     print(f"\n{'='*60}")
     print(f"NJT DAILY PIPELINE — {datetime.now(ET).strftime('%Y-%m-%d %H:%M:%S ET')}")
@@ -427,27 +478,15 @@ def run():
         print("*** DRY RUN — no Sheets writes, no tweet ***")
     print(f"{'='*60}")
 
-    # Determine windows
-    yesterday_et, morn_start, morn_end, eve_start, eve_end = get_yesterday_windows()
-
-    # ── Federal holiday check ─────────────────────────────────────────────────
-    # NJ Transit runs a holiday (reduced/Sunday-type) schedule on federal
-    # holidays, not the normal weekday rush-hour service this tracker's whole
-    # methodology assumes. Skip the run entirely rather than fetch, log, and
-    # tweet about a day that isn't a normal commute day — no Sheets writes, no
-    # tweet, and (since clear_run_log/clear_alert_log are also skipped) the
-    # previous real run's audit trail in Run Log / Alert Log is left in place
-    # rather than wiped and replaced with nothing.
-    holiday_name = federal_holiday_name(yesterday_et)
-    if holiday_name:
-        print(f"[DAILY] {yesterday_et} was {holiday_name} (federal holiday) — "
-              f"NJ Transit ran a holiday schedule, not normal weekday rush-hour "
-              f"service. Skipping this run: no fetch, no Sheets writes, no tweet.")
-        print(f"\n[DAILY] Done.\n")
+    days, already = days_to_report()
+    if not days:
+        print("[DAILY] Every recent weekday is already reported. Nothing to do.\n")
         return
+    print(f"[DAILY] Reporting: {', '.join(d.isoformat() for d in days)}")
 
     # ── Clear logs (fresh slate for this run) ────────────────────────────────
-    if not DRY_RUN:
+    # Once per run, not per day, so a catch-up run shows its work for each day.
+    if not DRY_RUN and any(not federal_holiday_name(d) for d in days):
         try:
             clear_run_log()
         except Exception as e:
@@ -456,6 +495,35 @@ def run():
             clear_alert_log()
         except Exception as e:
             print(f"[DAILY] Could not clear Alert Log: {e}")
+
+    for day in days:
+        run_day(day, is_latest=not already or day > max(already))
+
+
+def run_day(yesterday_et, is_latest=True):
+    """
+    Report one day: fetch, cost, log, post. (`yesterday_et` is the day being
+    reported, which on a late run may be earlier than yesterday.)
+
+    is_latest is False when filling in an old gap: the website's "most recent
+    day" figures are then left alone.
+    """
+    morn_start, morn_end, eve_start, eve_end = get_windows(yesterday_et)
+
+    # ── Federal holiday check ─────────────────────────────────────────────────
+    # NJ Transit runs a holiday (reduced/Sunday-type) schedule on federal
+    # holidays, not the normal weekday rush-hour service this tracker's whole
+    # methodology assumes. Skip the run entirely rather than fetch, log, and
+    # tweet about a day that isn't a normal commute day — no Sheets writes, no
+    # tweet. (run() doesn't clear Run Log / Alert Log for a holiday either, so
+    # the previous real run's audit trail stays in place.)
+    holiday_name = federal_holiday_name(yesterday_et)
+    if holiday_name:
+        print(f"[DAILY] {yesterday_et} was {holiday_name} (federal holiday) — "
+              f"NJ Transit ran a holiday schedule, not normal weekday rush-hour "
+              f"service. Skipping this run: no fetch, no Sheets writes, no tweet.")
+        print(f"\n[DAILY] Done.\n")
+        return
 
     # ── Morning window ────────────────────────────────────────────────────────
     morning_events, _morning_raw_count = process_window("morning", morn_start, morn_end)
@@ -524,7 +592,7 @@ def run():
     # │ composer is only consulted when there are delays to describe.         │
     # └───────────────────────────────────────────────────────────────────────┘
     tweet_text = None
-    if totals["event_count"] > 0:
+    if totals["event_count"] > 0 and not SKIP_POST:
         try:
             tweet_text = compose_post(yesterday_et, totals, all_events)
         except Exception as e:
@@ -575,35 +643,37 @@ def run():
             committed = os.path.join(os.path.dirname(__file__), "..", "docs", "og-card.png")
             card_path = committed if os.path.exists(committed) else None
 
-        uri = post_to_bluesky(tweet_text, card_path=card_path)
+        if SKIP_POST:
+            print("[DAILY] SKIP_POST set — recording this day without posting it.")
+            uri, tweet_text = None, NOT_POSTED_TEXT
+        else:
+            uri = post_to_bluesky(tweet_text, card_path=card_path)
         now = datetime.now(ET)
         post_date = now.strftime("%Y-%m-%d")
         post_time = now.strftime("%H:%M:%S")
 
         # Log tweet to Tweet_log tab
-        try:
-            line_hours = compute_line_hours(all_events)
-            log_tweet(
-                text=tweet_text,
-                total_cost=totals["total_cost"],
-                event_count=totals["event_count"],
-                uri=uri,
-                person_hours=totals["total_person_hours"],
-                morning_cost=morning_totals["total_cost"],
-                evening_cost=evening_totals["total_cost"],
-                report_date=yesterday_et.isoformat(),
-                nec_hours=line_hours["Northeast Corridor"],
-                me_hours=line_hours["Morris & Essex"],
-                njcl_hours=line_hours["North Jersey Coast"],
-                mb_hours=line_hours["Main/Bergen County"],
-                rv_hours=line_hours["Raritan Valley"],
-                mobo_hours=line_hours["Montclair-Boonton"],
-                syswide_hours=line_hours["_penn_syswide"],
-                hoboken_hours=line_hours["_hoboken_diversion"],
-                pvl_hours=line_hours["Pascack Valley"],
-            )
-        except Exception as e:
-            print(f"[DAILY] Tweet_log write failed: {e}")
+        line_hours = compute_line_hours(all_events)
+        record_day(
+            yesterday_et,
+            text=tweet_text,
+            total_cost=totals["total_cost"],
+            event_count=totals["event_count"],
+            uri=uri,
+            person_hours=totals["total_person_hours"],
+            morning_cost=morning_totals["total_cost"],
+            evening_cost=evening_totals["total_cost"],
+            nec_hours=line_hours["Northeast Corridor"],
+            me_hours=line_hours["Morris & Essex"],
+            njcl_hours=line_hours["North Jersey Coast"],
+            mb_hours=line_hours["Main/Bergen County"],
+            rv_hours=line_hours["Raritan Valley"],
+            mobo_hours=line_hours["Montclair-Boonton"],
+            syswide_hours=line_hours["_penn_syswide"],
+            hoboken_hours=line_hours["_hoboken_diversion"],
+            pvl_hours=line_hours["Pascack Valley"],
+            update_website=is_latest,
+        )
 
         # Update Run Log rows with post details
         try:
@@ -622,12 +692,13 @@ def run():
         # ⟵ ROLLBACK: USE_WEB_STATS=false in daily.yml freezes the baked stats.
         try:
             from web_stats import update_web_stats
-            update_web_stats(
-                daily_cost=totals["total_cost"],
-                person_hours=totals["total_person_hours"],
-                report_date=yesterday_et,
-                cumulative=cumulative_total,
-            )
+            if is_latest:
+                update_web_stats(
+                    daily_cost=totals["total_cost"],
+                    person_hours=totals["total_person_hours"],
+                    report_date=yesterday_et,
+                    cumulative=cumulative_total,
+                )
         except Exception as e:
             print(f"[DAILY] Web stats refresh errored — committed pages stay as-is: {e}")
     else:
