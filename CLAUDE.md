@@ -756,6 +756,14 @@ Register at developer.njtransit.com and get API credentials. Then run a test: fe
 
 ---
 
+## The Parallel Tracker (`rss-tracker/`, December 2026)
+
+A second, non-posting tracker that runs as a Google Apps Script inside the same Google Sheet, not on GitHub. It reads NJ Transit's RSS rail alerts feed every 5 minutes plus all eight per-line Bluesky accounts each evening, and writes only to four tabs of its own: `RSS Results`, `RSS Events`, `RSS Alerts`, `RSS Heartbeat`. Nothing in `src/`, `docs/` or the workflows depends on it. See `rss-tracker/README.md`.
+
+`Code.gs` in the repo is the master copy, but **the copy that runs is the one pasted into the Sheet** (Extensions → Apps Script); after editing one, update the other. Its cost constants and holiday rules are copied from `calculator.py` and `federal_holidays.py`; `node rss-tracker/test/rehearsal.js` fails if they drift apart.
+
+---
+
 ## Validation Reference
 
 **Benchmark result (Monday, March 31, 2026):**
