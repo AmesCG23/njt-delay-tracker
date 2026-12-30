@@ -1,6 +1,29 @@
 {
- "updated_utc": "2026-12-30T01:08:30Z",
+ "updated_utc": "2026-12-30T19:51:26Z",
  "days": [
+  {
+   "date": "2026-12-29",
+   "original": 356217,
+   "new": 368867,
+   "reasons": [
+    {
+     "reason": "Delays the new tracker missed",
+     "dollars": -17600
+    },
+    {
+     "reason": "Atlantic City delays, which the original doesn’t see",
+     "dollars": 14300
+    },
+    {
+     "reason": "Late trains later cancelled, which the original left as late",
+     "dollars": 11000
+    },
+    {
+     "reason": "Raritan Valley delays, which the original doesn’t see",
+     "dollars": 4950
+    }
+   ]
+  },
   {
    "date": "2026-12-28",
    "original": 661467,
