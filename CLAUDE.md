@@ -894,3 +894,5 @@ After all four steps: no World Cup CSS, no overlay div, header is back to its or
 *Last updated: July 14, 2026. Built collaboratively with Claude (Anthropic).*
 
 <!-- Provisional changes: Hoboken diversion detection (see "Provisional Changes Under Review") -->
+
+**Nothing in this project or its code implies the support or endorsement of this work by the anonymous author's employer.**
