@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Our Own Personal Portal Bridge — NJT Delay Tracker</title>
+  <meta name="description" content="How the NJT Delay Tracker's original and new systems compare, day by day.">
+  <link rel="canonical" href="https://bettertrains.org/portal-bridge.html">
+
+  <!-- Icons -->
+  <link rel="icon" href="/favicon.ico" sizes="32x32">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png">
+  <link rel="manifest" href="/site.webmanifest">
+  <meta name="theme-color" content="#f0eeeb">
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="NJT Delay Tracker">
+  <meta property="og:title" content="Our Own Personal Portal Bridge">
+  <meta property="og:description" content="How our original and new delay trackers compare, day by day.">
+  <meta property="og:url" content="https://bettertrains.org/portal-bridge.html">
+  <meta property="og:image" content="https://bettertrains.org/og-card.png">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#f0eeeb;--ink:#1a1a1a;--soft:#4a4a4a;--faint:#6b6b6b;--rule:#c0bdb8;--old:#2b4c7e;--new:#C8860A}
+*{box-sizing:border-box;min-width:0;margin:0}
+body{background:var(--bg);color:var(--ink);font:18px/1.6 'EB Garamond',Georgia,'Times New Roman',serif;-webkit-font-smoothing:antialiased}
+header{display:flex;justify-content:space-between;align-items:center;padding:1.5rem 2rem}
+header img{height:64px;display:block}
+header svg{width:32px;height:32px;display:block}
+header nav a{color:var(--soft)}
+main{max-width:760px;margin:0 auto;padding:1rem 1.25rem 3rem}
+h1{font-size:clamp(2.1rem,6vw,3.1rem);line-height:1.08;text-align:center;font-weight:700}
+.lede{font-size:1.25rem;line-height:1.5;text-align:center;color:var(--soft);max-width:34em;margin:1rem auto 0}
+.pair{display:grid;grid-template-columns:1fr 1fr;border-block:1px solid var(--rule);margin:2rem 0 .75rem}
+.pair div{padding:1.25rem .75rem;text-align:center}
+.pair .fig{padding:0}
+.pair>div+div{border-left:1px solid var(--rule)}
+.fig{font-size:clamp(1.9rem,8vw,3.4rem);font-weight:700;line-height:1.1;font-variant-numeric:lining-nums}
+.key{display:inline-block;width:.8em;height:.8em;border-radius:2px;margin-right:.35em;vertical-align:-.05em}
+.o{background:var(--old)}.n{background:var(--new)}
+h2{font-size:1.6rem;line-height:1.2;font-weight:600;margin-top:2.75rem;padding-top:1.5rem;border-top:1px solid var(--rule)}
+p{margin-top:.8rem}
+.note{color:var(--faint);font-size:1rem}
+.legend{display:flex;flex-wrap:wrap;gap:.25rem 1.5rem;margin-top:1rem;font-size:1rem}
+.day{border-bottom:1px solid var(--rule)}
+.day button{display:grid;grid-template-columns:5.2em 1fr 1.2em;gap:.75rem;align-items:center;width:100%;min-height:58px;padding:.5rem 0;background:none;border:0;font:inherit;color:inherit;text-align:left;cursor:pointer}
+.day button:hover{background:rgba(0,0,0,.035)}
+button:focus-visible{outline:2px solid var(--old);outline-offset:2px}
+.bar{display:flex;align-items:center;gap:.5rem;font-size:.95rem;line-height:1.35;font-variant-numeric:lining-nums tabular-nums}
+.bar span{height:12px;border-radius:0 4px 4px 0;flex:none}
+.bar+.bar{margin-top:2px}
+.why{padding:0 0 1rem 5.95rem;font-size:1.05rem}
+.why li{display:flex;justify-content:space-between;gap:1rem;list-style:none;padding:.2rem 0;border-top:1px dotted var(--rule)}
+.why ul{padding:0}
+.why li b{flex:none;font-weight:600;white-space:nowrap;font-variant-numeric:lining-nums tabular-nums}
+footer{border-top:1px solid var(--rule);padding:1.25rem;text-align:center;font-size:1rem}
+@media(max-width:560px){header{padding:1rem 1.25rem}.day button{grid-template-columns:3.6em 1fr .9em;gap:.5rem}.why{padding-left:0}}
+footer a{font-weight:700;color:var(--ink);text-decoration:none;margin:0 .75rem;display:inline-block}
+footer a:hover{text-decoration:underline}
+</style>
+</head>
+<body>
+  <header>
+    <div class="logo">
+      <a href="index.html">
+        <img src="njt-delay-tracker-logo.svg" alt="NJT Delay Tracker">
+      </a>
+    </div>
+
+    <nav class="social-icons">
+      <a href="https://bsky.app/profile/njtdelaytracker.bsky.social" aria-label="Bluesky" title="Follow on Bluesky">
+        <svg viewBox="0 0 600 530" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+          <path d="M135.72 44.03C202.22 93.87 273.72 195.17 300 249.57c26.28-54.4 97.78-155.7 164.28-205.54C528.08-5.57 600-28.93 600 62.33c0 18.14-10.4 152.43-16.5 174.13-21.2 75.37-98.47 94.6-166.87 82.93 119.47 20.4 149.87 87.93 84.2 155.47-124.87 128.53-179.6-32.2-193.57-73.37-2.54-7.5-3.73-11-7.27-11s-4.73 3.5-7.27 11c-13.97 41.17-68.7 201.9-193.57 73.37-65.67-67.54-35.27-135.07 84.2-155.47-68.4 11.67-145.67-7.56-166.87-82.93C10.4 214.76 0 80.47 0 62.33 0-28.93 71.92-5.57 135.72 44.03Z"/>
+        </svg>
+      </a>
+    </nav>
+  </header>
+<main>
+<h1>Our Own Personal Portal Bridge</h1>
+<p class="lede">In late 2026 our main source of delay information broke. We&rsquo;ve been building a new one. Someday soon we&rsquo;ll switch over to the new system, in our own digital rerun of the portal bridge swap. Until then, enjoy these statistics showing how the two methods compare.</p>
+
+<div class="pair">
+<div><span class="key o"></span>Original tracker<div class="fig" id="old-total">&mdash;</div></div>
+<div><span class="key n"></span>New tracker<div class="fig" id="new-total">&mdash;</div></div>
+</div>
+<p class="note" id="caption" style="text-align:center">Loading&hellip;</p>
+
+<h2>Watch how the trackers perform on different days</h2>
+<div class="legend"><span><span class="key o"></span>Original tracker</span><span><span class="key n"></span>New tracker</span></div>
+<div id="days" style="margin-top:.75rem"></div>
+
+<p style="margin-top:2rem">When the new tracker goes live we&rsquo;ll update the methodology. In brief, though, our old system used a very simple Bluesky feed and our new one scrapes NJT&rsquo;s own posted feed.</p>
+</main>
+<footer><a href="methodology.html">Methodology</a><a href="graphs.html">Data and Trends</a><a href="index.html">&larr; Back to main page</a></footer>
+<script>
+// Figures come from data/comparison.json, rewritten each day by src/comparison.py.
+const usd = n => '$' + Math.abs(n).toLocaleString('en-US');
+const signed = n => (n < 0 ? '\u2212' : '+') + usd(n);
+const when = (iso, options) => new Date(iso + 'T12:00:00').toLocaleDateString('en-US', options);
+const $ = id => document.getElementById(id);
+
+function show(days) {
+  const latest = days.find(d => d.new !== null);
+  $('old-total').textContent = usd(latest.original);
+  $('new-total').textContent = usd(latest.new);
+  $('caption').textContent = 'Estimated cost of rush-hour delays on ' +
+    when(latest.date, { weekday: 'long', month: 'long', day: 'numeric' }) + '.';
+
+  const max = Math.max(1, ...days.flatMap(d => [d.original, d.new || 0]));
+  const bar = (kind, v) => v === null ? '<div class="bar">No data</div>'
+    : `<div class="bar"><span class="${kind}" style="width:${v / max * 64}%"></span>${usd(v)}</div>`;
+  const why = d => d.new === null
+    ? 'Every source was silent. The original reported zero; the new one declined to guess.'
+    : `<ul>${d.reasons.map(r => `<li><span>${r.reason}</span><b>${signed(r.dollars)}</b></li>`).join('')}` +
+      `<li style="border-top:1px solid var(--ink)"><span>New tracker compared with original</span><b>${signed(d.new - d.original)}</b></li></ul>`;
+
+  $('days').innerHTML = days.map((d, i) => `<div class="day">
+    <button aria-expanded="${!i}" aria-controls="why${i}">
+      <span><b style="font-weight:600">${when(d.date, { month: 'short', day: 'numeric' })}</b><br><span style="color:var(--faint)">${when(d.date, { weekday: 'short' })}</span></span>
+      <span>${bar('o', d.original)}${bar('n', d.new)}</span>
+      <span aria-hidden="true">${i ? '+' : '\u2212'}</span>
+    </button>
+    <div class="why" id="why${i}" ${i ? 'hidden' : ''}>${why(d)}</div></div>`).join('');
+}
+
+$('days').addEventListener('click', e => {
+  const button = e.target.closest('button');
+  if (!button) return;
+  const open = button.getAttribute('aria-expanded') !== 'true';
+  button.setAttribute('aria-expanded', open);
+  $(button.getAttribute('aria-controls')).hidden = !open;
+  button.lastElementChild.textContent = open ? '\u2212' : '+';
+});
+
+fetch('data/comparison.json', { cache: 'no-cache' })
+  .then(r => { if (!r.ok) throw new Error(r.status); return r.json(); })
+  .then(data => show(data.days))
+  .catch(() => { $('caption').textContent = 'The comparison figures didn\u2019t load. Try again in a minute.'; });
+</script>
+</body>
+</html>

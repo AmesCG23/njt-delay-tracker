@@ -1,0 +1,181 @@
+{
+ "updated_utc": "2026-12-30T01:08:30Z",
+ "days": [
+  {
+   "date": "2026-12-28",
+   "original": 661467,
+   "new": 817483,
+   "reasons": [
+    {
+     "reason": "Raritan Valley delays, which the original doesn’t see",
+     "dollars": 132000
+    },
+    {
+     "reason": "Delays the original didn’t log",
+     "dollars": 26400
+    },
+    {
+     "reason": "Repeated line-wide notices the original counted more than once",
+     "dollars": -23467
+    },
+    {
+     "reason": "Late trains later cancelled, which the original left as late",
+     "dollars": 21083
+    }
+   ]
+  },
+  {
+   "date": "2026-12-24",
+   "original": 808317,
+   "new": 751483,
+   "reasons": [
+    {
+     "reason": "Delays the new tracker missed",
+     "dollars": -50600
+    },
+    {
+     "reason": "Repeated line-wide notices the original counted more than once",
+     "dollars": -17600
+    },
+    {
+     "reason": "Raritan Valley delays, which the original doesn’t see",
+     "dollars": 6600
+    },
+    {
+     "reason": "Atlantic City delays, which the original doesn’t see",
+     "dollars": 4767
+    }
+   ]
+  },
+  {
+   "date": "2026-12-23",
+   "original": 306533,
+   "new": 348993,
+   "reasons": [
+    {
+     "reason": "Raritan Valley delays, which the original doesn’t see",
+     "dollars": 39600
+    },
+    {
+     "reason": "Atlantic City delays, which the original doesn’t see",
+     "dollars": 2860
+    }
+   ]
+  },
+  {
+   "date": "2026-12-22",
+   "original": 346500,
+   "new": 420200,
+   "reasons": [
+    {
+     "reason": "Atlantic City delays, which the original doesn’t see",
+     "dollars": 57200
+    },
+    {
+     "reason": "Raritan Valley delays, which the original doesn’t see",
+     "dollars": 16500
+    }
+   ]
+  },
+  {
+   "date": "2026-12-21",
+   "original": 313500,
+   "new": 364650,
+   "reasons": [
+    {
+     "reason": "Atlantic City delays, which the original doesn’t see",
+     "dollars": 57200
+    },
+    {
+     "reason": "Repeated line-wide notices the original counted more than once",
+     "dollars": -11000
+    },
+    {
+     "reason": "Raritan Valley delays, which the original doesn’t see",
+     "dollars": 4950
+    }
+   ]
+  },
+  {
+   "date": "2026-12-18",
+   "original": 500683,
+   "new": 513883,
+   "reasons": [
+    {
+     "reason": "Raritan Valley delays, which the original doesn’t see",
+     "dollars": 13200
+    }
+   ]
+  },
+  {
+   "date": "2026-12-17",
+   "original": 0,
+   "new": null,
+   "reasons": []
+  },
+  {
+   "date": "2026-12-16",
+   "original": 57200,
+   "new": 100650,
+   "reasons": [
+    {
+     "reason": "Delays the original didn’t log",
+     "dollars": 35200
+    },
+    {
+     "reason": "Raritan Valley delays, which the original doesn’t see",
+     "dollars": 8250
+    }
+   ]
+  },
+  {
+   "date": "2026-12-15",
+   "original": 496100,
+   "new": 572293,
+   "reasons": [
+    {
+     "reason": "Atlantic City delays, which the original doesn’t see",
+     "dollars": 45760
+    },
+    {
+     "reason": "Late trains later cancelled, which the original left as late",
+     "dollars": 20533
+    },
+    {
+     "reason": "Raritan Valley delays, which the original doesn’t see",
+     "dollars": 9900
+    }
+   ]
+  },
+  {
+   "date": "2026-12-14",
+   "original": 414333,
+   "new": 520593,
+   "reasons": [
+    {
+     "reason": "Raritan Valley delays, which the original doesn’t see",
+     "dollars": 79200
+    },
+    {
+     "reason": "Atlantic City delays, which the original doesn’t see",
+     "dollars": 31460
+    },
+    {
+     "reason": "Repeated line-wide notices the original counted more than once",
+     "dollars": -4400
+    }
+   ]
+  },
+  {
+   "date": "2026-12-11",
+   "original": 291500,
+   "new": 344887,
+   "reasons": [
+    {
+     "reason": "Atlantic City delays, which the original doesn’t see",
+     "dollars": 53387
+    }
+   ]
+  }
+ ]
+}

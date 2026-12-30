@@ -115,6 +115,17 @@ jobs:
           path: card-preview.png
           if-no-files-found: warn
 
+      # Refresh the old-vs-new page's figures (docs/portal-bridge.html).
+      # Reads the Sheet only; a failure never blocks the daily run.
+      - name: Refresh tracker comparison
+        if: ${{ (github.event.inputs.dry_run || 'false') == 'false' }}
+        continue-on-error: true
+        timeout-minutes: 3
+        env:
+          GOOGLE_CREDENTIALS_JSON: ${{ secrets.GOOGLE_CREDENTIALS_JSON }}
+          GOOGLE_SHEET_ID: ${{ secrets.GOOGLE_SHEET_ID }}
+        run: python src/comparison.py
+
       # Publish the refreshed site files: the social card (og_card.py) and
       # the baked-in site stats (web_stats.py — static figures in
       # index.html/graphs.html, data/latest.json, sitemap lastmod).
