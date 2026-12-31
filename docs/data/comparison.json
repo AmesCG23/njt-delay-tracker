@@ -1,6 +1,29 @@
 {
- "updated_utc": "2026-12-30T19:51:26Z",
+ "updated_utc": "2026-12-31T20:05:22Z",
  "days": [
+  {
+   "date": "2026-12-30",
+   "original": 191217,
+   "new": 229167,
+   "reasons": [
+    {
+     "reason": "Late trains later cancelled, which the original left as late",
+     "dollars": 20533
+    },
+    {
+     "reason": "Raritan Valley delays, which the original doesn’t see",
+     "dollars": 18150
+    },
+    {
+     "reason": "Repeated line-wide notices the original counted more than once",
+     "dollars": -1467
+    },
+    {
+     "reason": "Other differences",
+     "dollars": 734
+    }
+   ]
+  },
   {
    "date": "2026-12-29",
    "original": 356217,
