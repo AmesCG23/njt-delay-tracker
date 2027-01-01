@@ -1,6 +1,25 @@
 {
- "updated_utc": "2026-12-31T20:05:22Z",
+ "updated_utc": "2027-01-01T20:18:54Z",
  "days": [
+  {
+   "date": "2026-12-31",
+   "original": 501967,
+   "new": 514433,
+   "reasons": [
+    {
+     "reason": "Late trains later cancelled, which the original left as late",
+     "dollars": 11733
+    },
+    {
+     "reason": "Other differences",
+     "dollars": 2200
+    },
+    {
+     "reason": "Delays the new tracker missed",
+     "dollars": -1467
+    }
+   ]
+  },
   {
    "date": "2026-12-30",
    "original": 191217,
